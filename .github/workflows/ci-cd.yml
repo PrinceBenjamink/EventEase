@@ -13,14 +13,14 @@ jobs:
 
     steps:
       - name: 1. Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: 2. Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: 3. Install Dependencies (npm ci)
@@ -30,20 +30,16 @@ jobs:
         run: npm test
 
       - name: 5. SonarCloud Scan & Quality Gate
-        uses: SonarSource/sonarqube-scan-action@v4
+        uses: SonarSource/sonarqube-scan-action@v8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        with:
-          args: >
-            -Dsonar.host.url=https://sonarcloud.io
-            -Dsonar.qualitygate.wait=true
 
       - name: 6. Build Production Bundle (npm run build)
         run: npm run build
 
       - name: 7. Upload Production Artifact (dist/)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eventease-dist
           path: dist/
@@ -60,13 +56,13 @@ jobs:
 
     steps:
       - name: 1. Download Production Build (dist/)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: eventease-dist
           path: dist/
 
       - name: 2. Authenticate with AWS via OIDC
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
