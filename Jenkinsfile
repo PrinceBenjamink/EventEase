@@ -28,7 +28,7 @@ pipeline {
                 script {
                     def scannerHome = tool 'SonarQubeScanner'
                     withSonarQubeEnv('SonarQube') {
-                        sh "${scannerHome}/bin/sonar-scanner"
+                        sh "${scannerHome}/bin/sonar-scanner -Dsonar.host.url=\"\${SONAR_HOST_URL}\" -Dsonar.login=\"\${SONAR_AUTH_TOKEN}\""
                     }
                 }
             }
