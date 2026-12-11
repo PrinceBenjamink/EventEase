@@ -1,0 +1,76 @@
+name: EventEase Frontend CI/CD (GitHub -> npm -> SonarCloud -> AWS S3)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test-sonar:
+    name: Test, SonarCloud Scan & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 2. Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 3. Install Dependencies (npm ci)
+        run: npm ci
+
+      - name: 4. Run Unit Tests (npm test)
+        run: npm test
+
+      - name: 5. SonarCloud Scan & Quality Gate
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.host.url=https://sonarcloud.io
+            -Dsonar.qualitygate.wait=true
+
+      - name: 6. Build Production Bundle (npm run build)
+        run: npm run build
+
+      - name: 7. Upload Production Artifact (dist/)
+        uses: actions/upload-artifact@v4
+        with:
+          name: eventease-dist
+          path: dist/
+          retention-days: 7
+
+  deploy-aws-frontend:
+    name: Deploy Frontend to AWS S3 (ap-southeast-2)
+    needs: build-test-sonar
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: 1. Download Production Build (dist/)
+        uses: actions/download-artifact@v4
+        with:
+          name: eventease-dist
+          path: dist/
+
+      - name: 2. Authenticate with AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+
+      - name: 3. Deploy Static Site to S3
+        run: |
+          aws s3 sync dist/ "s3://${{ vars.S3_BUCKET }}" --delete
