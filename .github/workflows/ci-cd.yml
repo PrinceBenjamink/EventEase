@@ -69,4 +69,5 @@ jobs:
 
       - name: 3. Deploy Static Site to S3
         run: |
-          aws s3 sync dist/ "s3://${{ vars.S3_BUCKET }}" --delete
+          BUCKET_NAME=$(printf '%s' "${{ vars.S3_BUCKET }}" | tr -d '[:space:]')
+          aws s3 sync dist/ "s3://${BUCKET_NAME}" --delete
